@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-engine-service
+  namespace: storyweave
+  labels:
+    app: story-engine-service
+    tier: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: story-engine-service
+  template:
+    metadata:
+      labels:
+        app: story-engine-service
+        tier: backend
+    spec:
+      containers:
+        - name: story-engine-service
+          image: storyweave/story-engine-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 4003
+          envFrom:
+            - configMapRef:
+                name: storyweave-config
+          env:
+            - name: SERVICE_NAME
+              value: story-engine-service
+            - name: PORT
+              value: "4003"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 4003
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4003
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 2
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

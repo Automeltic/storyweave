@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: storyweave
+  labels:
+    app: notification-service
+    tier: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: notification-service
+  ports:
+    - port: 4007
+      targetPort: 4007
+      protocol: TCP
+      name: http

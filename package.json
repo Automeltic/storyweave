@@ -1,0 +1,47 @@
+{
+  "name": "storyweave",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StoryWeave - Interactive narrative authoring platform",
+  "workspaces": [
+    "packages/shared",
+    "services/*",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:services\" \"npm run dev:frontend\"",
+    "dev:services": "concurrently \"npm run dev:api-gateway\" \"npm run dev:auth-service\" \"npm run dev:project-service\" \"npm run dev:story-engine-service\" \"npm run dev:collaboration-service\" \"npm run dev:export-service\" \"npm run dev:plugin-service\" \"npm run dev:notification-service\"",
+    "dev:api-gateway": "npm run dev -w services/api-gateway",
+    "dev:auth-service": "npm run dev -w services/auth-service",
+    "dev:project-service": "npm run dev -w services/project-service",
+    "dev:story-engine-service": "npm run dev -w services/story-engine-service",
+    "dev:collaboration-service": "npm run dev -w services/collaboration-service",
+    "dev:export-service": "npm run dev -w services/export-service",
+    "dev:plugin-service": "npm run dev -w services/plugin-service",
+    "dev:notification-service": "npm run dev -w services/notification-service",
+    "dev:frontend": "npm run dev -w frontend",
+    "build": "npm run build -w packages/shared && concurrently \"npm run build:services\" \"npm run build:frontend\"",
+    "build:services": "concurrently \"npm run build -w services/api-gateway\" \"npm run build -w services/auth-service\" \"npm run build -w services/project-service\" \"npm run build -w services/story-engine-service\" \"npm run build -w services/collaboration-service\" \"npm run build -w services/export-service\" \"npm run build -w services/plugin-service\" \"npm run build -w services/notification-service\"",
+    "build:frontend": "npm run build -w frontend",
+    "lint": "eslint . --ext .ts,.tsx --ignore-pattern node_modules --ignore-pattern dist",
+    "lint:fix": "eslint . --ext .ts,.tsx --fix --ignore-pattern node_modules --ignore-pattern dist",
+    "test": "npm run test -w packages/shared && concurrently \"npm run test:services\" \"npm run test:frontend\"",
+    "test:services": "concurrently \"npm run test -w services/api-gateway\" \"npm run test -w services/auth-service\" \"npm run test -w services/project-service\" \"npm run test -w services/story-engine-service\" \"npm run test -w services/collaboration-service\" \"npm run test -w services/export-service\" \"npm run test -w services/plugin-service\" \"npm run test -w services/notification-service\"",
+    "test:frontend": "npm run test -w frontend",
+    "test:e2e": "npm run test:e2e -w frontend",
+    "clean": "rm -rf node_modules dist .turbo",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "concurrently": "^8.2.2",
+    "eslint": "^8.56.0",
+    "prettier": "^3.2.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,123 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run lint
+
+  test:
+    runs-on: ubuntu-latest
+    needs: lint
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: storyweave
+          POSTGRES_PASSWORD: storyweave
+          POSTGRES_DB: storyweave_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build -w packages/shared
+      - run: npm test
+        env:
+          DATABASE_URL: postgresql://storyweave:storyweave@localhost:5432/storyweave_test
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: test-jwt-secret
+          JWT_REFRESH_SECRET: test-refresh-secret
+
+  build:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build -w packages/shared
+      - run: npm run build:services
+      - run: npm run build:frontend
+      - name: Build Docker images
+        run: |
+          docker build -t storyweave/api-gateway:${{ github.sha }} -f services/api-gateway/Dockerfile .
+          docker build -t storyweave/auth-service:${{ github.sha }} -f services/auth-service/Dockerfile .
+          docker build -t storyweave/project-service:${{ github.sha }} -f services/project-service/Dockerfile .
+          docker build -t storyweave/story-engine-service:${{ github.sha }} -f services/story-engine-service/Dockerfile .
+          docker build -t storyweave/collaboration-service:${{ github.sha }} -f services/collaboration-service/Dockerfile .
+          docker build -t storyweave/export-service:${{ github.sha }} -f services/export-service/Dockerfile .
+          docker build -t storyweave/plugin-service:${{ github.sha }} -f services/plugin-service/Dockerfile .
+          docker build -t storyweave/notification-service:${{ github.sha }} -f services/notification-service/Dockerfile .
+          docker build -t storyweave/frontend:${{ github.sha }} -f frontend/Dockerfile .
+
+  deploy-staging:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to staging
+        run: |
+          echo "Deploying to staging environment..."
+          echo "kubectl set image deployment/api-gateway api-gateway=storyweave/api-gateway:${{ github.sha }} -n storyweave-staging"
+          echo "kubectl set image deployment/auth-service auth-service=storyweave/auth-service:${{ github.sha }} -n storyweave-staging"
+          echo "kubectl set image deployment/project-service project-service=storyweave/project-service:${{ github.sha }} -n storyweave-staging"
+          echo "kubectl set image deployment/story-engine-service story-engine-service=storyweave/story-engine-service:${{ github.sha }} -n storyweave-staging"
+          echo "kubectl set image deployment/collaboration-service collaboration-service=storyweave/collaboration-service:${{ github.sha }} -n storyweave-staging"
+          echo "kubectl set image deployment/export-service export-service=storyweave/export-service:${{ github.sha }} -n storyweave-staging"
+          echo "kubectl set image deployment/plugin-service plugin-service=storyweave/plugin-service:${{ github.sha }} -n storyweave-staging"
+          echo "kubectl set image deployment/notification-service notification-service=storyweave/notification-service:${{ github.sha }} -n storyweave-staging"
+          echo "kubectl set image deployment/frontend frontend=storyweave/frontend:${{ github.sha }} -n storyweave-staging"
+
+  deploy-production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to production
+        run: |
+          echo "Deploying to production environment..."
+          echo "kubectl set image deployment/api-gateway api-gateway=storyweave/api-gateway:${{ github.sha }} -n storyweave-prod"
+          echo "kubectl set image deployment/auth-service auth-service=storyweave/auth-service:${{ github.sha }} -n storyweave-prod"
+          echo "kubectl set image deployment/project-service project-service=storyweave/project-service:${{ github.sha }} -n storyweave-prod"
+          echo "kubectl set image deployment/story-engine-service story-engine-service=storyweave/story-engine-service:${{ github.sha }} -n storyweave-prod"
+          echo "kubectl set image deployment/collaboration-service collaboration-service=storyweave/collaboration-service:${{ github.sha }} -n storyweave-prod"
+          echo "kubectl set image deployment/export-service export-service=storyweave/export-service:${{ github.sha }} -n storyweave-prod"
+          echo "kubectl set image deployment/plugin-service plugin-service=storyweave/plugin-service:${{ github.sha }} -n storyweave-prod"
+          echo "kubectl set image deployment/notification-service notification-service=storyweave/notification-service:${{ github.sha }} -n storyweave-prod"
+          echo "kubectl set image deployment/frontend frontend=storyweave/frontend:${{ github.sha }} -n storyweave-prod"

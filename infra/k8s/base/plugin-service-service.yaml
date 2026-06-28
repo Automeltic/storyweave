@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: plugin-service
+  namespace: storyweave
+  labels:
+    app: plugin-service
+    tier: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: plugin-service
+  ports:
+    - port: 4006
+      targetPort: 4006
+      protocol: TCP
+      name: http

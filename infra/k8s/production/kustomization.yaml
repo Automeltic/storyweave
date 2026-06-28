@@ -1,0 +1,45 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: storyweave-prod
+
+resources:
+  - ../base
+
+patches:
+  - patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 3
+    target:
+      kind: Deployment
+
+images:
+  - name: storyweave/api-gateway
+    newTag: production
+  - name: storyweave/auth-service
+    newTag: production
+  - name: storyweave/project-service
+    newTag: production
+  - name: storyweave/story-engine-service
+    newTag: production
+  - name: storyweave/collaboration-service
+    newTag: production
+  - name: storyweave/export-service
+    newTag: production
+  - name: storyweave/plugin-service
+    newTag: production
+  - name: storyweave/notification-service
+    newTag: production
+  - name: storyweave/frontend
+    newTag: production
+
+patchesStrategicMerge:
+  - |-
+    apiVersion: networking.k8s.io/v1
+    kind: Ingress
+    metadata:
+      name: storyweave-ingress
+    spec:
+      rules:
+        - host: storyweave.app

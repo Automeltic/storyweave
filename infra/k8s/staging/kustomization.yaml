@@ -1,0 +1,45 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: storyweave-staging
+
+resources:
+  - ../base
+
+patches:
+  - patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      kind: Deployment
+
+images:
+  - name: storyweave/api-gateway
+    newTag: staging
+  - name: storyweave/auth-service
+    newTag: staging
+  - name: storyweave/project-service
+    newTag: staging
+  - name: storyweave/story-engine-service
+    newTag: staging
+  - name: storyweave/collaboration-service
+    newTag: staging
+  - name: storyweave/export-service
+    newTag: staging
+  - name: storyweave/plugin-service
+    newTag: staging
+  - name: storyweave/notification-service
+    newTag: staging
+  - name: storyweave/frontend
+    newTag: staging
+
+patchesStrategicMerge:
+  - |-
+    apiVersion: networking.k8s.io/v1
+    kind: Ingress
+    metadata:
+      name: storyweave-ingress
+    spec:
+      rules:
+        - host: staging.storyweave.app
